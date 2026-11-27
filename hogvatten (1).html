@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Högvatten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#5aa469;
+  --card:#f6fbf3;
+  --ink:#0e2616;
+  --line:#0e2616;
+  --shadow:#0e2616;
+  --sea:#63c5f0;--on-sea:#0e2616;
+  --sea-hatch:rgba(255,255,255,.35);
+  --sky:#d9f2fc;
+  --step:#e3f4de;
+  --cactus:#2f8a45;--on-cactus:#ffffff;
+  --hi:#bfe8fa;--on-hi:#0e2616;
+  --coral:#ff7a59;
+  --ok:#0f7a3e;--on-ok:#ffffff;
+  --bad:#d93a2f;--on-bad:#ffffff;
+  --font-display:"Unbounded","Arial Black",Arial,sans-serif;
+  --font-body:"Figtree","Helvetica Neue",Arial,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d2417;--card:#163524;--ink:#e4f6e8;--line:#c9ecd3;--shadow:#03100a;
+    --sea:#4db4e4;--on-sea:#04202e;--sea-hatch:rgba(255,255,255,.22);--sky:#12384a;--step:#1e4630;
+    --cactus:#3fae5c;--on-cactus:#04180c;--hi:#9fdcf5;--on-hi:#0b2230;--coral:#ff8a6b;
+    --ok:#6ee7a0;--on-ok:#052414;--bad:#ff7a6b;--on-bad:#2a0a07;color-scheme:dark}
+}
+
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.5;
+  padding-block:22px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  min-height:100vh;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+
+.app{max-width:960px;margin:0 auto;display:grid;gap:18px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+h1{
+  font-family:var(--font-display);font-weight:800;font-size:clamp(1.8rem,6.2vw,3.5rem);line-height:1.02;letter-spacing:-.03em;
+  margin:0;text-wrap:balance;max-width:14ch;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent;
+}
+h1 em{font-style:normal;background:var(--sea);color:var(--on-sea);padding:0 .15em;border:3px solid var(--line);display:inline-block;transform:rotate(-1.5deg)}
+.sub{margin:0;max-width:34ch;font-weight:500;font-size:.95rem}
+
+.scene{
+  position:relative;height:clamp(200px,34vw,300px);border:3px solid var(--line);background:var(--sky);
+  box-shadow:6px 6px 0 var(--shadow);overflow:hidden;
+}
+.stairs{position:absolute;inset:0;display:flex}
+.col{flex:1;position:relative;min-width:0}
+.step{
+  position:absolute;bottom:0;left:0;right:0;background:var(--step);border:3px solid var(--line);border-bottom:0;
+  transition:background .4s;display:flex;justify-content:center;padding-top:5px;
+}
+.col+.col .step{margin-left:-3px}
+.step.reached{background:var(--cactus);color:var(--on-cactus)}
+.step span{font-family:var(--font-mono);font-weight:700;font-size:clamp(.55rem,1.8vw,.8rem);line-height:1}
+.sea{
+  position:absolute;left:0;right:0;bottom:0;z-index:2;background:var(--sea);
+  background-image:repeating-linear-gradient(135deg,transparent 0 9px,var(--sea-hatch) 9px 11px);
+  transition:height 1s cubic-bezier(.3,.7,.3,1);pointer-events:none;
+}
+.sea::before{
+  content:"";position:absolute;left:0;right:0;top:-12px;height:13px;background:var(--sea);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='13'%3E%3Cpath d='M0 13V7Q7 0 14 7T28 7V13Z'/%3E%3C/svg%3E") repeat-x 0 0/28px 13px;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='13'%3E%3Cpath d='M0 13V7Q7 0 14 7T28 7V13Z'/%3E%3C/svg%3E") repeat-x 0 0/28px 13px;
+  animation:drift 2.6s linear infinite;
+}
+@keyframes drift{to{-webkit-mask-position:28px 0;mask-position:28px 0}}
+.climber{
+  position:absolute;z-index:3;transform:translateX(-50%);line-height:0;
+  transition:left .6s cubic-bezier(.3,.7,.3,1),bottom .6s cubic-bezier(.3,.7,.3,1);
+}
+.climber svg{width:clamp(26px,5vw,38px);height:auto;display:block}
+
+.hud{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pips{display:flex;gap:6px}
+.pip{width:clamp(18px,4.4vw,30px);height:14px;border:3px solid var(--line);background:var(--card);transition:background .3s}
+.pip.done{background:var(--ok)}
+.pip.now{background:var(--hi)}
+.hud-t{font-family:var(--font-mono);font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+
+.card{
+  position:relative;background:var(--card);border:3px solid var(--line);box-shadow:6px 6px 0 var(--shadow);
+  padding:clamp(18px,4vw,30px);
+}
+.tag{
+  display:inline-block;font-family:var(--font-mono);font-weight:700;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--coral);color:#121212;border:2px solid var(--line);padding:2px 9px;margin:0 0 14px;
+}
+.q{
+  font-family:var(--font-display);font-weight:600;font-size:clamp(1.1rem,3.2vw,1.55rem);line-height:1.3;letter-spacing:-.015em;
+  margin:0 0 22px;text-wrap:balance;
+}
+.opts{display:grid;gap:12px}
+@media (min-width:640px){
+  .opts{grid-template-columns:1fr 1fr}
+  .opt:last-child:nth-child(odd){grid-column:1/-1}
+}
+.opt{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  padding:12px 14px;background:var(--card);border:3px solid var(--line);box-shadow:4px 4px 0 var(--shadow);
+  font-weight:600;transition:transform .12s,box-shadow .12s,background .12s;
+}
+.opt .k{
+  position:relative;flex:none;width:28px;height:28px;display:grid;place-items:center;border:2px solid var(--line);
+  font-family:var(--font-mono);font-weight:700;font-size:.8rem;
+}
+.opt .k.tip::after{
+  content:"";position:absolute;top:2px;right:2px;width:6px;height:6px;background:currentColor;opacity:.75;
+}
+.opt .t{flex:1;min-width:0}
+.opt:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
+.opt:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--shadow)}
+.opt:disabled{cursor:default}
+.opt.right{background:var(--ok);color:var(--on-ok)}
+.opt.wrong{background:var(--bad);color:var(--on-bad)}
+.opt.right .k,.opt.wrong .k{border-color:currentColor}
+.modal{
+  position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;background:rgba(14,38,22,.6);
+  padding-block:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.modal[hidden]{display:none}
+.panel{
+  width:100%;max-width:640px;max-height:100%;overflow-y:auto;background:var(--card);border:3px solid var(--line);
+  box-shadow:8px 8px 0 var(--shadow);padding:clamp(18px,4vw,28px);display:grid;gap:14px;
+}
+.panel .tag{justify-self:start;margin:0}
+.panel .tag.is-right{background:var(--ok);color:var(--on-ok)}
+.panel .tag.is-wrong{background:var(--bad);color:var(--on-bad)}
+.ans{background:var(--ok);color:var(--on-ok);border:3px solid var(--line);padding:12px 14px;font-weight:700;font-size:1.05rem}
+.ans small{display:block;font-family:var(--font-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.panel p{margin:0;max-width:62ch}
+.panel .lead{font-weight:700;font-size:1.05rem}
+.more{display:grid;gap:12px;font-weight:500}
+.row{display:flex;justify-content:flex-end;margin-top:4px}
+.btn{
+  padding:13px 26px;background:var(--ink);color:var(--bg);border:3px solid var(--line);box-shadow:4px 4px 0 var(--shadow);
+  font-family:var(--font-display);font-weight:600;font-size:.95rem;
+}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
+
+.overlay{
+  position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding-block:calc(24px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-bottom,0px));
+  padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));
+  animation:rise .8s cubic-bezier(.3,.7,.3,1) both;
+}
+.overlay[hidden]{display:none}
+@keyframes rise{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
+#over{background:var(--sea);color:var(--on-sea)}
+#over h2{font-family:var(--font-display);font-weight:800;font-size:clamp(2.8rem,14vw,8rem);line-height:.95;letter-spacing:-.03em;margin:0;text-transform:uppercase}
+#win{background:var(--hi);color:var(--on-hi)}
+#win h2{font-family:var(--font-display);font-weight:800;font-size:clamp(2.2rem,9vw,4.6rem);line-height:1;letter-spacing:-.03em;margin:0;text-wrap:balance}
+.overlay p{font-size:1.1rem;font-weight:500;max-width:520px;margin:16px 0 0}
+.overlay .score{font-family:var(--font-mono);font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.overlay .btn{background:var(--card);color:var(--ink);margin-top:24px}
+@media (prefers-reduced-motion:reduce){
+  .overlay{animation:none}.sea::before{animation:none}
+  .sea,.climber,.opt,.step{transition:none}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="top">
+    <h1 id="title">Hög<em>vatten</em></h1>
+    <p class="sub">Svara rätt och kliv ur vattnet. Ett fel svar och du är under. 10 frågor.</p>
+  </div>
+
+  <div class="scene" aria-hidden="true">
+    <div class="stairs" id="stairs"></div>
+    <div class="climber" id="climber">
+      <svg viewBox="0 0 30 40" aria-hidden="true"><circle cx="15" cy="9" r="7" fill="var(--coral)" stroke="var(--line)" stroke-width="3"/><path d="M5 38l3-18c1.5-4 12.500-4 14 0l3 18z" fill="var(--coral)" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="sea" id="sea"></div>
+  </div>
+
+  <div class="hud">
+    <div class="pips" id="pips" aria-hidden="true"></div>
+    <span class="hud-t" id="stepTxt"></span>
+  </div>
+
+  <main class="card">
+    <span class="tag" id="tag"></span>
+    <h2 class="q" id="q"></h2>
+    <div class="opts" id="opts"></div>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="mTag">
+    <span class="tag" id="mTag"></span>
+    <div class="ans"><small>Rätt svar</small><span id="mAns"></span></div>
+    <p class="lead" id="mLead"></p>
+    <div class="more" id="mMore"></div>
+    <div class="row"><button class="btn" id="next" type="button"></button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <h2>Game over</h2>
+  <p id="overMsg"></p>
+  <p class="score" id="overScore"></p>
+  <button class="btn" id="retry" type="button">Försök igen</button>
+</div>
+<div class="overlay" id="win" hidden>
+  <h2>Du klarade dig</h2>
+  <p>Du står torrt på toppen. Alla 10 rätt.</p>
+  <button class="btn" id="again" type="button">Spela igen</button>
+</div>
+
+<script>
+// Frågorna kommer alltid i den här ordningen. Det första alternativet är det rätta, alternativen blandas vid visning.
+const Q=[
+{q:"Vilken gas är den viktigaste orsaken till den pågående uppvärmningen?",a:["Koldioxid","Kväve","Argon","Helium","Syre"],f:"Koldioxid från fossila bränslen är den största drivkraften. Kväve utgör 78 % av luften men är ingen växthusgas, och det gäller även syre och argon.",
+ l:["Koldioxid bildas när kol, olja och naturgas förbränns, och det är den växthusgas som människan släpper ut mest av. Gasen stannar kvar i atmosfären i hundratals år och fångar värme som annars hade strålat ut i rymden.","Metan är kraftigare per utsläppt kilo men bryts ned mycket snabbare. Mer värme i luften värmer haven och smälter isar, och det är det som i slutändan höjer havsnivån."]},
+{q:"Vilken önation i Stilla havet är särskilt hotad av stigande hav?",a:["Tuvalu","Island","Madagaskar","Sri Lanka","Cypern"],f:"Tuvalu ligger bara några meter över havet. Island, Madagaskar, Sri Lanka och Cypern har alla höga landområden i inlandet.",
+ l:["Tuvalu består av låga korallöar och atoller, och den högsta punkten ligger knappt fem meter över havet. Redan i dag kan högvatten sätta delar av öarna under vatten, och saltvatten sipprar upp i marken och förstör odlingar och dricksvatten.","Landet har ett avtal med Australien från 2023 som ger invånarna en möjlighet att flytta dit. Tuvalu är ett av de tydligaste exemplen på hur ett helt land kan hotas av havshöjning."]},
+{q:"Vad är de två huvudorsakerna till att havsnivån stiger globalt?",a:["Smältande landis och att varmare vatten utvidgar sig","Fler regn och starkare vindar","Att havsbottnen sjunker överallt","Att floder blir bredare","Att månens dragningskraft ökar"],f:"Termisk expansion (varmare vatten tar större plats) och smältande glaciärer och iskappor står tillsammans för nästan hela ökningen. Regn och vind påverkar bara lokalt och tillfälligt.",
+ l:["Haven tar upp ungefär 90 % av den extra värme som växthusgaserna fångar, och det varmare vattnet tar större plats. Samtidigt rinner smältvatten från glaciärer, Grönlands inlandsis och Antarktis ut i havet och tillför nytt vatten.","Uttag av grundvatten och dammbyggen bidrar också, men i mycket mindre grad. Regn, vind och månens dragning ger kortvariga svängningar och förklarar ingen långsiktig ökning."]},
+{q:"Vad menas med termisk expansion?",a:["Varmare vatten tar större plats","Is som växer i kyla","Havsströmmar som växlar riktning","Vatten som avdunstar snabbare","Is som smälter vid högt tryck"],f:"När havet värms upp utvidgas vattnet och nivån stiger, helt utan att något extra vatten tillkommit. Det har stått för ungefär en tredjedel till hälften av höjningen.",
+ l:["Alla vätskor utvidgar sig när de värms, och havsvatten är inget undantag. Haven är i genomsnitt nästan fyra kilometer djupa, så även en liten temperaturökning i en så tjock vattenmassa ger en märkbar höjning av ytan.","Värmen når djuphavet långsamt. Därför fortsätter vattnet att utvidgas i hundratals år efter att uppvärmningen har börjat, även om utsläppen skulle minska."]},
+{q:"Vilken typ av översvämning blir vanligare när havsnivån stiger?",a:["Stormflöden och högvatten vid kusten","Bara snösmältning i fjällen","Skyfall i öknar","Vulkanutbrott","Torka i inlandet"],f:"Med högre grundnivå når stormfloder och högvatten längre in. Det som förr inträffade en gång per sekel kan bli en årlig händelse.",
+ l:["En stormflod uppstår när lågtryck och hård vind trycker upp havsvatten mot kusten. När havet redan står högre från början räcker en vanlig storm för att vattnet ska nå över kajer och in i städer.","I bland annat Miami och Venedig översvämmas gator redan vid vanliga högvatten, utan storm. Det kallas ibland soldagsöversvämning och blir allt vanligare."]},
+{q:"Vilket naturligt kustskydd dämpar vågor och stormfloder i tropikerna?",a:["Mangroveskogar","Barrskog","Tundra","Öken","Fjällbjörkskog"],f:"Mangrove och korallrev bryter vågenergin och binder dessutom kol. Att skydda dem är ofta billigare än att bygga betongmurar.",
+ l:["Mangroveträd växer i saltvatten längs tropiska kuster, och deras trassliga rötter bromsar vågor och håller fast sediment. Skogen fungerar som en levande vågbrytare.","Mangrove är också uppväxtplats för fisk och binder stora mängder kol i marken. Hotet kommer från kustexploatering och räkodlingar, som tar bort skogen just där skyddet behövs som mest."]},
+{q:"Vilket europeiskt land ligger till ungefär en fjärdedel under havsnivån och skyddas av dammar och barriärer?",a:["Nederländerna","Schweiz","Österrike","Slovakien","Luxemburg"],f:"Nederländerna har byggt Deltawerken och Maeslantkering för att hålla havet borta. Landet satsar stort på att anpassa sig till stigande nivåer.",
+ l:["Deltawerken byggdes efter stormfloden 1953, då över 1 800 människor dog i sydvästra Nederländerna. Systemet av dammar och barriärer stängde av flera havsarmar och blev klart på 1990-talet.","Maeslantkering vid Rotterdam är en rörlig barriär som stänger sig vid kraftig stormflod. Landet arbetar i dag vidare med ett nationellt deltaprogram för att klara högre havsnivåer, och utrymme för floderna är en del av lösningen."]},
+{q:"Vilket tättbefolkat land vid Bengaliska viken är extra utsatt för havshöjning?",a:["Bangladesh","Mongoliet","Nepal","Bolivia","Kazakstan"],f:"Stora delar av Gangesdeltat ligger under några meter över havet och miljontals människor bor där. Cykloner och saltvatten förvärrar läget.",
+ l:["Bangladesh har drygt 170 miljoner invånare och ligger i deltat där Ganges, Brahmaputra och Meghna rinner ut. Mark som ligger bara någon meter över havet översvämmas lätt av både hav och floder.","Havsvatten tränger in i floder och grundvatten, vilket gör åkrar och dricksvatten för salta. Många som förlorar sin mark flyttar till städerna, framför allt Dhaka. Mongoliet, Nepal, Bolivia och Kazakstan saknar kust."]},
+{q:"Vilken organisation sammanställer FN:s klimatrapporter om bland annat havsnivåhöjning?",a:["IPCC","WHO","FN:s säkerhetsråd","WTO","Nato"],f:"IPCC (Intergovernmental Panel on Climate Change) bildades 1988 och fick Nobels fredspris 2007 tillsammans med Al Gore. Tusentals forskare granskar den vetenskapliga litteraturen.",
+ l:["IPCC startades 1988 av FN:s meteorologiorganisation WMO och FN:s miljöprogram UNEP. Panelen gör ingen egen forskning, utan sammanställer och bedömer det som forskare redan har publicerat.","Rapporterna kommer i omgångar, och regeringar godkänner sammanfattningarna rad för rad. Därför används de som gemensam kunskapsbas i klimatförhandlingar. WHO arbetar med hälsa, WTO med handel och Nato med försvar."]},
+{q:"Vad är huvudmålet i Parisavtalet från 2015?",a:["Hålla uppvärmningen väl under 2 °C, helst 1,5 °C","Sänka temperaturen med 2 °C","Stoppa all biltrafik","Begränsa uppvärmningen till 5 °C","Bygga en jättelik havsmur"],f:"Målet gäller global medeltemperatur jämfört med förindustriell tid. Ju mindre uppvärmning, desto långsammare blir havshöjningen på sikt.",
+ l:["Avtalet antogs i Paris i december 2015 och har skrivits under av nästan alla världens länder. Varje land bestämmer själv sina klimatmål och uppdaterar dem med jämna mellanrum.","Målet handlar om att begränsa uppvärmningen, inte att sänka temperaturen. Havsnivån reagerar långsamt, så även med lägre utsläpp fortsätter den att stiga i många år, men takten blir lägre ju mindre uppvärmningen är."]}
+];
+
+const N=Q.length;
+const LETTERS="ABCDE";
+const $=id=>document.getElementById(id);
+let i,locked,rightBtn,cur;
+
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
+const stepH=k=>14+k*(70/N);
+
+function build(){
+  const st=$("stairs");st.innerHTML="";
+  for(let k=0;k<=N;k++){
+    const c=document.createElement("div");c.className="col";
+    const s=document.createElement("div");s.className="step";s.style.height=stepH(k)+"%";
+    if(k>0){const l=document.createElement("span");l.textContent=k+"m";s.appendChild(l)}
+    c.appendChild(s);st.appendChild(c);
+  }
+  const p=$("pips");p.innerHTML="";
+  for(let k=0;k<N;k++){const d=document.createElement("span");d.className="pip";p.appendChild(d)}
+}
+function place(){
+  const colW=100/(N+1);
+  const c=$("climber");
+  c.style.left=(colW*(i+.5))+"%";
+  c.style.bottom=stepH(i)+"%";
+  $("sea").style.height=(6+i*5)+"%";
+  document.querySelectorAll(".step").forEach((s,k)=>s.classList.toggle("reached",k<=i));
+  document.querySelectorAll(".pip").forEach((d,k)=>{d.classList.toggle("done",k<i);d.classList.toggle("now",k===i)});
+  $("tag").textContent="Fråga "+Math.min(i+1,N);
+  $("stepTxt").textContent="Du är på "+i+" av "+N+" m";
+}
+function show(){
+  locked=false;
+  $("modal").hidden=true;
+  cur=Q[i];
+  $("q").textContent=cur.q;
+  const o=$("opts");o.innerHTML="";
+  shuffle(cur.a.map((t,idx)=>({t,ok:idx===0}))).forEach((x,n)=>{
+    const b=document.createElement("button");b.type="button";b.className="opt";
+    const k=document.createElement("span");k.className="k";k.textContent=LETTERS[n];
+    const t=document.createElement("span");t.className="t";t.textContent=x.t;
+    b.append(k,t);
+    if(x.ok)rightBtn=b;
+    b.onclick=()=>answer(b,x.ok);
+    o.appendChild(b);
+  });
+}
+function answer(b,ok){
+  if(locked)return;locked=true;
+  document.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+  if(ok){b.classList.add("right");i++;place()}
+  else{b.classList.add("wrong");rightBtn.classList.add("right");$("sea").style.height="100%"}
+  setTimeout(()=>openModal(ok),ok?500:900);
+}
+function openModal(ok){
+  const last=ok&&i>=N;
+  const tag=$("mTag");
+  tag.textContent=ok?"Rätt":"Fel";
+  tag.className="tag "+(ok?"is-right":"is-wrong");
+  $("mAns").textContent=cur.a[0];
+  $("mLead").textContent=cur.f;
+  const m=$("mMore");m.innerHTML="";
+  cur.l.forEach(t=>{const p=document.createElement("p");p.textContent=t;m.appendChild(p)});
+  const n=$("next");
+  n.textContent=!ok?"Fortsätt":last?"Se resultat":"Nästa fråga";
+  n.onclick=()=>{
+    $("modal").hidden=true;
+    if(!ok){
+      $("overMsg").textContent="Rätt svar: "+cur.a[0]+".";
+      $("overScore").textContent="Du hann upp till "+i+" av "+N+" m";
+      $("over").hidden=false;$("retry").focus({preventScroll:true});
+    }else if(last){
+      $("win").hidden=false;$("again").focus({preventScroll:true});
+    }else show();
+  };
+  $("panel").scrollTop=0;
+  $("modal").hidden=false;n.focus({preventScroll:true});
+}
+function start(){
+  $("over").hidden=true;$("win").hidden=true;$("modal").hidden=true;
+  i=0;build();place();show();
+}
+$("retry").onclick=start;$("again").onclick=start;
+
+// Dold hjälp: tryck tre gånger snabbt på rubriken, eller håll in den en kort stund.
+// En liten prick visas då i hörnet på rätt alternativs bokstavsruta och försvinner efter en stund.
+let holdT=null,tipT=null,taps=[];
+function peek(){
+  if(locked||!rightBtn)return;
+  const k=rightBtn.querySelector(".k");
+  k.classList.add("tip");
+  clearTimeout(tipT);
+  tipT=setTimeout(()=>k.classList.remove("tip"),1500);
+}
+const ttl=$("title");
+ttl.addEventListener("pointerdown",()=>{clearTimeout(holdT);holdT=setTimeout(peek,600)});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>ttl.addEventListener(ev,()=>clearTimeout(holdT)));
+ttl.addEventListener("click",()=>{
+  const t=Date.now();
+  taps=taps.filter(x=>t-x<900);taps.push(t);
+  if(taps.length>=3){taps=[];peek()}
+});
+ttl.addEventListener("contextmenu",e=>e.preventDefault());
+
+document.addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!$("over").hidden||!$("win").hidden||!$("modal").hidden||locked)return;
+  const k=e.key.toLowerCase();
+  const idx="12345".indexOf(k)>=0?"12345".indexOf(k):"abcde".indexOf(k);
+  if(idx>=0){const b=document.querySelectorAll(".opt")[idx];if(b)b.click()}
+});
+
+start();
+</script>
+</body>
+</html>
